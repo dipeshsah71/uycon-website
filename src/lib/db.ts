@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { createInitialSeedData } from "./seed-data";
 import {
@@ -7,35 +8,118 @@ import {
 } from "./supabase/server";
 import type { UyconStore } from "@/types/cms";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const STORE_PATH = path.join(DATA_DIR, "uycon-store.json");
+const PROJECT_DATA_DIR = path.join(process.cwd(), "data");
+const PROJECT_STORE_PATH = path.join(PROJECT_DATA_DIR, "uycon-store.json");
+const TMP_DATA_DIR = path.join(os.tmpdir(), "uycon-data");
+const TMP_STORE_PATH = path.join(TMP_DATA_DIR, "uycon-store.json");
 
 let writeQueue: Promise<void> = Promise.resolve();
+let cachedSeed: { key: string; data: UyconStore } | null = null;
+let memoryStore: UyconStore | null = null;
 
-async function ensureLocalStore(): Promise<UyconStore> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
+function getSeedData(): UyconStore {
+  const key = `${process.env.ADMIN_BOOTSTRAP_EMAIL || ""}:${process.env.ADMIN_BOOTSTRAP_PASSWORD || ""}`;
+  if (!cachedSeed || cachedSeed.key !== key) {
+    cachedSeed = { key, data: createInitialSeedData() };
+  }
+  return structuredClone(cachedSeed.data);
+}
+
+function mergeWithSeed(parsed: Partial<UyconStore>): UyconStore {
+  const seed = getSeedData();
+  return {
+    ...seed,
+    ...parsed,
+    site_settings: { ...seed.site_settings, ...(parsed.site_settings || {}) },
+    impact_stats: { ...seed.impact_stats, ...(parsed.impact_stats || {}) },
+  };
+}
+
+async function readJsonIfExists(filePath: string): Promise<UyconStore | null> {
   try {
-    const raw = await fs.readFile(STORE_PATH, "utf-8");
+    const raw = await fs.readFile(filePath, "utf-8");
     const parsed = JSON.parse(raw) as Partial<UyconStore>;
-    const seed = createInitialSeedData();
-    return {
-      ...seed,
-      ...parsed,
-      site_settings: { ...seed.site_settings, ...(parsed.site_settings || {}) },
-      impact_stats: { ...seed.impact_stats, ...(parsed.impact_stats || {}) },
-    };
+    return mergeWithSeed(parsed);
   } catch {
-    const initial = createInitialSeedData();
-    await fs.writeFile(STORE_PATH, JSON.stringify(initial, null, 2), "utf-8");
-    return initial;
+    return null;
   }
 }
 
+async function tryWriteStoreFile(
+  dir: string,
+  filePath: string,
+  store: UyconStore
+): Promise<boolean> {
+  try {
+    await fs.mkdir(dir, { recursive: true });
+    const tempPath = `${filePath}.tmp`;
+    await fs.writeFile(tempPath, JSON.stringify(store, null, 2), "utf-8");
+    await fs.rename(tempPath, filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function ensureLocalStore(): Promise<UyconStore> {
+  const preferTmp = Boolean(process.env.VERCEL);
+
+  if (preferTmp) {
+    const tmpStore = await readJsonIfExists(TMP_STORE_PATH);
+    if (tmpStore) {
+      memoryStore = tmpStore;
+      return structuredClone(tmpStore);
+    }
+  }
+
+  const projectStore = await readJsonIfExists(PROJECT_STORE_PATH);
+  if (projectStore) {
+    memoryStore = projectStore;
+    return structuredClone(projectStore);
+  }
+
+  if (!preferTmp) {
+    const tmpStore = await readJsonIfExists(TMP_STORE_PATH);
+    if (tmpStore) {
+      memoryStore = tmpStore;
+      return structuredClone(tmpStore);
+    }
+  }
+
+  if (memoryStore) {
+    return structuredClone(memoryStore);
+  }
+
+  const initial = getSeedData();
+  memoryStore = initial;
+
+  // Persist locally if writable; on read-only serverless (Vercel), fall back to /tmp or memory
+  if (!preferTmp) {
+    const wroteProject = await tryWriteStoreFile(
+      PROJECT_DATA_DIR,
+      PROJECT_STORE_PATH,
+      initial
+    );
+    if (wroteProject) return structuredClone(initial);
+  }
+
+  await tryWriteStoreFile(TMP_DATA_DIR, TMP_STORE_PATH, initial);
+  return structuredClone(initial);
+}
+
 async function writeLocalStore(store: UyconStore): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  const tempPath = `${STORE_PATH}.tmp`;
-  await fs.writeFile(tempPath, JSON.stringify(store, null, 2), "utf-8");
-  await fs.rename(tempPath, STORE_PATH);
+  memoryStore = structuredClone(store);
+
+  if (!process.env.VERCEL) {
+    const wroteProject = await tryWriteStoreFile(
+      PROJECT_DATA_DIR,
+      PROJECT_STORE_PATH,
+      store
+    );
+    if (wroteProject) return;
+  }
+
+  await tryWriteStoreFile(TMP_DATA_DIR, TMP_STORE_PATH, store);
 }
 
 export async function readStore(): Promise<UyconStore> {
@@ -43,7 +127,7 @@ export async function readStore(): Promise<UyconStore> {
     const admin = createSupabaseAdminClient();
     if (admin) {
       try {
-        const seed = createInitialSeedData();
+        const seed = getSeedData();
         const [
           settingsRes,
           statsRes,
@@ -91,6 +175,10 @@ export async function readStore(): Promise<UyconStore> {
           admin.from("contact_submissions").select("*").order("created_at", { ascending: false }),
           admin.from("newsletter_subscribers").select("*").order("created_at", { ascending: false }),
         ]);
+
+        if (settingsRes.error && programsRes.error) {
+          throw settingsRes.error;
+        }
 
         return {
           site_settings: settingsRes.data?.data ?? seed.site_settings,

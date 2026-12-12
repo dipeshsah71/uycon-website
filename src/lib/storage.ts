@@ -61,8 +61,14 @@ export async function storeUploadedFile(
 
   const subDir = kind === "document" ? "documents" : "images";
   const targetDir = path.join(process.cwd(), "public", "uploads", subDir);
-  await fs.mkdir(targetDir, { recursive: true });
-  await fs.writeFile(path.join(targetDir, fileName), bytes);
+  try {
+    await fs.mkdir(targetDir, { recursive: true });
+    await fs.writeFile(path.join(targetDir, fileName), bytes);
+  } catch {
+    throw new Error(
+      "Local file uploads are unavailable on read-only serverless hosting. Configure Supabase Storage environment variables."
+    );
+  }
 
   return {
     url: `/uploads/${subDir}/${fileName}`,

@@ -40,6 +40,11 @@ export interface SiteSettings {
   instagram_url: string;
   tiktok_url: string;
   youtube_url: string;
+  donation_bank_name?: string;
+  donation_bank_branch?: string;
+  donation_account_number?: string;
+  donation_account_holder?: string;
+  donation_qr_image?: string;
   donation_bank_info: BilingualText;
   donation_note: BilingualText;
 }

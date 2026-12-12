@@ -95,9 +95,14 @@ export function createInitialSeedData(): UyconStore {
         "https://www.tiktok.com/@uycon62?_r=1&_t=ZS-9C8ja5ccAr6",
       youtube_url:
         "https://youtube.com/@unitedyouthcrewofnepal?si=4cx5u_XPdIz1E-jT",
+      donation_bank_name: "Agriculture Development Bank",
+      donation_bank_branch: "Laukhi Branch",
+      donation_account_number: "0602902546365012",
+      donation_account_holder: "United Youth Crew of Nepal",
+      donation_qr_image: "/images/uycon-bank-qr.svg",
       donation_bank_info: {
-        en: "[Pending Official Bank Details] Official NGO bank account name, account number, branch, and SWIFT code will be published here once updated via the Admin CMS.",
-        ne: "[आधिकारिक बैंक विवरण प्रविष्टिको प्रतीक्षामा] आधिकारिक गैर-सरकारी संस्थाको बैंक खाता नाम, खाता नम्बर, शाखा र SWIFT कोड प्रशासक पोर्टलबाट अद्यावधिक भएपछि यहाँ प्रकाशित गरिनेछ।",
+        en: "Bank Name: Agriculture Development Bank | Branch: Laukhi Branch | Account Holder: United Youth Crew of Nepal | Account Number: 0602902546365012",
+        ne: "बैंकको नाम: कृषि विकास बैंक (Agriculture Development Bank) | शाखा: लौकी शाखा (Laukhi Branch) | खातावालाको नाम: United Youth Crew of Nepal | खाता नम्बर: 0602902546365012",
       },
       donation_note: {
         en: "UYCON maintains strict financial transparency. All financial and in-kind contributions are documented and audited annually.",

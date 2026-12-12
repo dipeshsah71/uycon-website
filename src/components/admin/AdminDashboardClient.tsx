@@ -584,6 +584,85 @@ export function AdminDashboardClient({
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
                   </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Bank Name
+                    </label>
+                    <input
+                      type="text"
+                      value={siteForm.donation_bank_name || ""}
+                      onChange={(e) =>
+                        setSiteForm({
+                          ...siteForm,
+                          donation_bank_name: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Bank Branch
+                    </label>
+                    <input
+                      type="text"
+                      value={siteForm.donation_bank_branch || ""}
+                      onChange={(e) =>
+                        setSiteForm({
+                          ...siteForm,
+                          donation_bank_branch: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Account Holder Name
+                    </label>
+                    <input
+                      type="text"
+                      value={siteForm.donation_account_holder || ""}
+                      onChange={(e) =>
+                        setSiteForm({
+                          ...siteForm,
+                          donation_account_holder: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Bank Account Number
+                    </label>
+                    <input
+                      type="text"
+                      value={siteForm.donation_account_number || ""}
+                      onChange={(e) =>
+                        setSiteForm({
+                          ...siteForm,
+                          donation_account_number: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 flex flex-wrap items-center gap-4">
+                    <FileUploadButton
+                      kind="image"
+                      label="Upload Official Bank / Fonepay QR (Image)"
+                      onUploaded={({ url }) =>
+                        setSiteForm({ ...siteForm, donation_qr_image: url })
+                      }
+                    />
+                    <span className="text-xs text-slate-500">
+                      {siteForm.donation_qr_image &&
+                      siteForm.donation_qr_image !== "/images/uycon-bank-qr.svg"
+                        ? siteForm.donation_qr_image
+                        : "Using auto-generated info QR — upload your official bank-issued Fonepay/NepalPay QR image for banking app Scan & Pay."}
+                    </span>
+                  </div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-slate-600 mb-1">
                       Official Bank & Donation Instructions (EN)

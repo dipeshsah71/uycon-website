@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# United Youth Crew of Nepal (UYCON) — Official NGO Website & CMS
 
-## Getting Started
+**Tagline:** *Together for Youth, Community & a Better Future.*
 
-First, run the development server:
+Official digital identity, organizational portfolio, transparency portal, volunteer management system, partnership gateway, and full Admin Content Management System (CMS) for **United Youth Crew of Nepal (UYCON)**.
+
+---
+
+## Tech Stack
+
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript
+- **Styling & Icons:** Tailwind CSS v4, Lucide React
+- **Interactive Mapping:** Leaflet + OpenStreetMap (district markers, category filters, verified-only visibility)
+- **Backend & Storage:**
+  - **Production:** Supabase (PostgreSQL + Row-Level Security + Supabase Auth + Supabase Storage)
+  - **Local Zero-Config Mode:** Concurrency-safe local datastore (`./data/uycon-store.json`) and local uploads (`./public/uploads/`) when Supabase env vars are omitted
+- **Validation & Security:** Zod schemas, honeypot anti-spam fields, API rate limiting, HMAC-SHA256 signed HTTP-only admin sessions / Supabase Auth RBAC
+
+---
+
+## Quick Start (Local Development)
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Default Local Admin CMS Login
+Visit `/admin/login`:
+- **Email:** `admin@uycon.org.np` (or `ADMIN_BOOTSTRAP_EMAIL` from `.env.local`)
+- **Password:** `ChangeMeUYCON2026!` (or `ADMIN_BOOTSTRAP_PASSWORD` from `.env.local`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> Change `ADMIN_SESSION_SECRET` and bootstrap credentials before deploying.
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## Production Setup with Supabase
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Create a Supabase project at [supabase.com](https://supabase.com).
+2. Open the **SQL Editor** and run `supabase/schema.sql`. This provisions:
+   - Public CMS tables (`site_settings`, `impact_stats`, `focus_areas`, `programs`, `milestones`, `awards`, `team_members`, `map_locations`, `partners_donors`, `gallery_items`, `articles`, `press_coverage`, `documents`, `faqs`, `success_stories`, `testimonials`)
+   - Private submission tables (`volunteer_applications`, `membership_applications`, `internship_applications`, `partnership_inquiries`, `contact_submissions`, `newsletter_subscribers`) with strict RLS so public users **cannot** read private submissions
+   - `admin_profiles` RBAC table (`super_admin`, `editor`, `reviewer`)
+   - Public Storage buckets `uycon-media` and `uycon-documents` with admin-only upload/delete policies
+3. Create an admin user in **Supabase Authentication -> Users**, then insert their `id` into `public.admin_profiles`:
+   ```sql
+   insert into public.admin_profiles (id, email, full_name, role)
+   values ('<AUTH_USER_UUID>', 'admin@uycon.org.np', 'UYCON Admin', 'super_admin');
+   ```
+4. Set environment variables in `.env.local` (or your hosting provider):
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+   NEXT_PUBLIC_SITE_URL=https://uycon.org.np
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## Authenticity Policy
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+All initial seeded records (registration numbers, statistics, sample programs, awards, donor/partner slots, and documents) are explicitly labeled as **Placeholder Templates** until verified details and signed documents are entered through the Admin CMS (`/admin`).
